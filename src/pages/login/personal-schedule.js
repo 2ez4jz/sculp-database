@@ -159,7 +159,7 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
   let busy=false, dirty=false, editing=null, pending=null, followToday=true;
   root.className='cloud-orders personal-schedule';root.dataset.osPersonal='';
   root.innerHTML=`<header class="ps-heading">
-    <h3>Miranda 行程</h3>
+    <h3>SCULP 日历</h3>
     <div class="ps-heading-actions">
       <div class="ps-day-navigation" role="group" aria-label="按天切换日期">
       <button type="button" class="ps-day-step" data-ps-day-prev aria-label="前一天" title="前一天">‹</button>
