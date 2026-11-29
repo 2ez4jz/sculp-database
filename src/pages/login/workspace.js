@@ -1,4 +1,4 @@
-import {mountPersonalSchedule,canManagePersonalSchedule} from './personal-schedule.js?v=sculp-daily-report-20261128';
+import {mountPersonalSchedule,canManagePersonalSchedule} from './personal-schedule.js?v=daily-report-card-20261128';
 import {mountEmailCenter} from './gmail.js?v=gmail-setup-20261112';
 import {mountCommunicationPanel} from '../../components/communication/panel.js?v=communication-drop-box-20261102';
 import {mountBookingBusiness} from './booking-business.js?v=cloud-write-20261022';
