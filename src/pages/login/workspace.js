@@ -144,7 +144,9 @@ export function mountCloudWorkspace({ root, supabase, profile, onPageChange }) {
     onPageChange?.(page);
     return true;
   }
-  showPage(businessAdmin?'dashboard':'orders');
+  let initialPage = businessAdmin ? 'dashboard' : 'orders';
+  if (personalSchedule) initialPage = 'personal';
+  showPage(initialPage);
   async function refreshInbox(){
     if(!businessAdmin||destroyed)return;
     try{const {data,error}=await supabase.rpc('sculpy_communication_inbox',{});
