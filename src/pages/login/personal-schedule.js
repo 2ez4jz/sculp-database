@@ -131,18 +131,20 @@ function dailyReportRow(report, canNotify) {
   const invitation = /^[A-Za-z0-9+/]+={0,2}$/.test(report.invitation_jpeg || '')
     ? `<a href="data:image/jpeg;base64,${report.invitation_jpeg}" download="Miyan-Beauty-邀请函.jpg"><img src="data:image/jpeg;base64,${report.invitation_jpeg}" alt="Miyan Beauty 开业邀请函" loading="lazy" style="max-width:100%;width:440px"></a>`
     : '';
-  return `<li class="ps-item"><div class="ps-item-body">
-    <details class="ps-item-details" data-ps-details="daily-report-${esc(report.report_day)}">
-      <summary><strong>SCULP 工作日报</strong> · ${report.items.length} 项</summary>
-      ${report.items.map((item,index) => `<details class="ps-item-details" data-ps-details="daily-report-${esc(report.report_day)}-${index}">
-        <summary>${esc(item.title)} · ${esc(item.status)}</summary>
-        <p class="ps-meta">${esc(item.section)}</p>
+  return `<li class="ps-report-card">
+    <header class="ps-item-title"><strong>SCULP 工作日报</strong><span class="ps-tag">${report.items.length} 项</span></header>
+    <ul class="ps-report-items">
+      ${report.items.map((item,index) => `<li>
+        <div class="ps-item-title"><strong>${esc(item.title)}</strong><span class="ps-tag">${esc(item.status)}</span></div>
         <p class="ps-notes">${esc(item.body)}</p>
-        ${item.invitation ? invitation : ''}
-      </details>`).join('')}
-      ${canNotify ? '<button type="button" class="ps-row-action" data-ps-report-notify>推送日报提醒给 Miranda</button><p class="ps-meta" data-ps-report-notify-status role="status"></p>' : ''}
-    </details>
-  </div></li>`;
+        ${item.invitation && invitation ? `<details class="ps-item-details" data-ps-details="daily-report-${esc(report.report_day)}-${index}">
+          <summary>备注 · 开业邀请函</summary>
+          ${invitation}
+        </details>` : ''}
+      </li>`).join('')}
+    </ul>
+    ${canNotify ? '<button type="button" class="ps-row-action" data-ps-report-notify>推送日报提醒给 Miranda</button><p class="ps-meta" data-ps-report-notify-status role="status"></p>' : ''}
+  </li>`;
 }
 
 export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarketing,onWorkChange,now=()=>new Date(),readDeviceZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone}) {
@@ -258,8 +260,6 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
     const markup = content + (empty ? `<p class="ps-empty">${empty}</p>` : '') + note;
     if (force || markup!==lastMarkup) {
       const openDetails = new Set([...agenda.querySelectorAll('details[open]')].map(el => el.dataset.psDetails));
-      const reportKey=currentReport && `daily-report-${currentReport.report_day}`;
-      if(reportKey&&!agenda.querySelector(`[data-ps-details="${reportKey}"]`))openDetails.add(reportKey);
       agenda.innerHTML=markup;
       agenda.querySelectorAll('details').forEach(el => el.open=openDetails.has(el.dataset.psDetails));
       lastMarkup=markup;
