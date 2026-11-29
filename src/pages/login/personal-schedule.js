@@ -152,8 +152,6 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
   const today = () => clock.stamp(now()).slice(0,10);
   let alive=true, selected=today(), pickerMonth=selected.slice(0,7), loadVersion=0;
   let report=null, reportFailed=false, latestReportDay=null;
-  const latestReportButton=root.querySelector('[data-ps-latest-report]');
-  latestReportButton.onclick=()=>{if(latestReportDay)selectDay(latestReportDay,false);};
   const reportPushRequests = new Map();
   const sentReportPushes = new Set();
   let items=[], workTasks=[], marketingState=[], loaded=false, loadFailed=false, workFailed=false, marketingFailed=false, lastMarkup='';
@@ -213,6 +211,8 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
   <div class="ps-actions"><button type="submit" class="auth-primary" data-ps-save>保存安排</button><button type="button" data-ps-cancel>取消</button><button type="button" data-ps-delete hidden>删除安排</button></div><p role="status" aria-live="polite" data-ps-form-status></p></form></section>
   <section class="ps-comments" data-ps-thread aria-label="当日留言"></section>`;
   const $=s=>root.querySelector(s),form=$('[data-ps-form]'),f=form.elements;
+  const latestReportButton=root.querySelector('[data-ps-latest-report]');
+  latestReportButton.onclick=()=>{if(latestReportDay)selectDay(latestReportDay,false);};
   const picker=$('[data-ps-picker]'), dateToggle=$('[data-ps-toggle]'), agenda=$('[data-ps-items]');
   const comments=mountAgendaComments({root:$('[data-ps-thread]'),supabase,profile,zoneForInstant:instant=>clock.zoneAt(instant),selectDay,readPages});
   comments.setDay(selected);
