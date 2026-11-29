@@ -151,7 +151,9 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
   let clock=displayClock(readDeviceZone);
   const today = () => clock.stamp(now()).slice(0,10);
   let alive=true, selected=today(), pickerMonth=selected.slice(0,7), loadVersion=0;
-  let report=null, reportFailed=false;
+  let report=null, reportFailed=false, latestReportDay=null;
+  const latestReportButton=root.querySelector('[data-ps-latest-report]');
+  latestReportButton.onclick=()=>{if(latestReportDay)selectDay(latestReportDay,false);};
   const reportPushRequests = new Map();
   const sentReportPushes = new Set();
   let items=[], workTasks=[], marketingState=[], loaded=false, loadFailed=false, workFailed=false, marketingFailed=false, lastMarkup='';
@@ -181,6 +183,7 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       <button type="button" class="ps-today" data-ps-today>回到今天</button>
     </div>
   </header>
+  <button type="button" class="auth-secondary" data-ps-latest-report hidden></button>
   <div data-ps-items aria-label="当天行程与待办"></div>
   <p class="ps-status" role="status" data-ps-status></p>
   <button type="button" data-ps-work-retry hidden>重试完成状态</button>
@@ -244,6 +247,8 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       ...dueTasks.map(task => ({time:afterTimedItems,done:task.status==='done',html:workTaskRow(task,selected)})),
       ...posts.map(post=>({time:afterTimedItems,done:Boolean(postState.get(post.id)?.checked),html:marketingRow(post,postState.get(post.id)?.checked,selected)})),
     ].sort((a,b) => a.time.localeCompare(b.time) || Number(a.done)-Number(b.done));
+    latestReportButton.hidden=!latestReportDay||latestReportDay===selected;
+    latestReportButton.textContent=latestReportDay ? `查看最新工作日报 · ${latestReportDay}` : '';
     const currentReport = report?.report_day===selected ? report : null;
     if (currentReport) rows.unshift({html:dailyReportRow(currentReport,profile.username==='sculp_jz')});
     const errors = [reportFailed && '工作日报',loadFailed && '行程', workFailed && '工作待办',marketingFailed&&'Marketing 任务'].filter(Boolean);
@@ -253,6 +258,8 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
     const markup = content + (empty ? `<p class="ps-empty">${empty}</p>` : '') + note;
     if (force || markup!==lastMarkup) {
       const openDetails = new Set([...agenda.querySelectorAll('details[open]')].map(el => el.dataset.psDetails));
+      const reportKey=currentReport && `daily-report-${currentReport.report_day}`;
+      if(reportKey&&!agenda.querySelector(`[data-ps-details="${reportKey}"]`))openDetails.add(reportKey);
       agenda.innerHTML=markup;
       agenda.querySelectorAll('details').forEach(el => el.open=openDetails.has(el.dataset.psDetails));
       lastMarkup=markup;
@@ -305,15 +312,17 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
     next.setUTCMonth(next.getUTCMonth()+1);
     const to = next.toISOString().slice(0,10);
     const commentsLoaded=comments.refresh();
-    const [schedule, tasks,dailyReport,marketing] = await Promise.allSettled([
+    const [schedule, tasks,dailyReport,marketing,latestReport] = await Promise.allSettled([
       // The largest civil timezone difference is 26 hours, spanning up to two date labels.
       readPages(500, offset => supabase.from('miranda_schedule').select('*')
         .lte('first_day',shiftDay(to,1)).gte('last_day',shiftDay(from,-2)).order('agenda_start_local').order('id').range(offset,offset+499), isCurrent),
       readPages(100, offset => supabase.rpc('sculpy_shared_daily_work_tasks',{p_day:selected,p_offset:offset}), isCurrent),
       supabase.from('sculpy_daily_reports').select('report_day,items,invitation_jpeg').eq('report_day',selected).maybeSingle(),
       supabase.from('marketing_checklist_state').select('post_id,checked,updated_at').eq('campaign','holiday-2026').eq('task_index',50),
+      supabase.from('sculpy_daily_reports').select('report_day').order('report_day',{ascending:false}).limit(1).maybeSingle(),
     ]);
     if (!isCurrent()) return;
+    latestReportDay=latestReport.value?.data?.report_day ?? null;
     report=dailyReport.value?.data ?? null;
     reportFailed=dailyReport.status==='rejected'||!!dailyReport.value?.error;
     items=schedule.value ?? [];
