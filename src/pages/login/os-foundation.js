@@ -4,7 +4,7 @@ import {esc, money} from './wedding-dashboard.js';
 import {mountMarketingPlan} from './marketing-plan.js?v=marketing-pages-20261118';
 
 export const osNavigation = [
-  ['personal', 'Miranda｜个人行程', '[data-os-personal]'],
+  ['personal', 'SCULP 日历', '[data-os-personal]'],
   ['dashboard', 'Dashboard｜工作台', '[data-os-home]'],
   ['crm', 'CRM｜客户与询盘', '[data-os-clients]'],
   ['orders', 'Orders｜订单管理', '[data-orders-section]'],
