@@ -2,7 +2,7 @@ import {mountNotificationDevices} from './notification-devices.js?v=admin-system
 import {canManagePersonalSchedule} from './personal-schedule.js?v=device-zone-20261121';
 import {mountGmailSettings} from './gmail.js?v=gmail-setup-20261112';
 import { mountCloudWorkspace } from "./workspace.js?v=agenda-mention-20261122";
-import {osNavigation} from './os-foundation.js?v=shared-work-20261121';
+import {osNavigation} from './os-foundation.js?v=sculp-calendar-entry-20261128';
 import { accountIdentifier, normalizeUsername, accountRoles } from "../../domain/accounts.js?v=roles-20261102";
 import { mountWelcomeEditor } from "./welcome-editor.js?v=20261102";
 import {mountNotificationSettings} from "./notification-settings.js?v=device-zone-20261121";
@@ -147,7 +147,7 @@ async function showWorkspace() {
   document.title = "工作台 · Sculpy";
   const personalWelcome = Boolean(profile.welcome_message?.trim());
   const heading = profile.welcome_message?.trim() || "业务工作台";
-  const headerActions = `<div class="studio-header-actions">${profile.role==='operations'?'<button class="auth-secondary" id="manage-accounts" type="button" aria-expanded="false" aria-controls="account-list">账户管理 <span>↗</span></button><button type="button" class="auth-secondary" id="edit-welcome" aria-expanded="false" aria-controls="welcome-editor">编辑欢迎语</button>':''}<button type="button" class="auth-secondary" id="workspace-settings" aria-expanded="false" aria-controls="notification-settings">设置</button></div>`;
+  const headerActions = `<div class="studio-header-actions">${canManagePersonalSchedule(profile)?'<button class="auth-secondary" id="open-sculp-calendar" type="button">SCULP 日历</button>':''}${profile.role==='operations'?'<button class="auth-secondary" id="manage-accounts" type="button" aria-expanded="false" aria-controls="account-list">账户管理 <span>↗</span></button><button type="button" class="auth-secondary" id="edit-welcome" aria-expanded="false" aria-controls="welcome-editor">编辑欢迎语</button>':''}<button type="button" class="auth-secondary" id="workspace-settings" aria-expanded="false" aria-controls="notification-settings">设置</button></div>`;
   frame(
     `<div class="auth-card auth-workspace"><header class="studio-page-header"><div><span class="auth-eyebrow">SCULP STUDIO</span><h2${personalWelcome ? ' class="studio-personal-welcome"' : ""}>${esc(heading)}</h2><p class="auth-muted">${esc(profile.display_name)} <span>·</span> ${esc(roles[profile.role] || "团队成员")}</p></div>${headerActions}</header><section id="system-notices" aria-label="系统通知" aria-live="polite" hidden></section><section id="notification-settings" aria-label="通知设置" hidden></section><section id="gmail-settings" aria-label="Gmail 设置" hidden></section>${profile.role === "operations" ? '<section id="welcome-editor" aria-label="欢迎语设置" hidden></section><section id="account-list" aria-label="团队账户" hidden></section>' : ""}<div id="cloud-workspace"></div><p role="status" aria-live="polite" class="auth-status"></p><button class="auth-secondary" id="logout">退出登录</button></div>`,
   );
@@ -173,6 +173,8 @@ async function showWorkspace() {
     if(button.dataset.osNav!=='settings')workspace.showPage(button.dataset.osNav||'orders');
     root.querySelector('.studio-page-header')?.scrollIntoView({behavior:'auto',block:'start'});
   });
+  const calendarShortcut=root.querySelector('#open-sculp-calendar');
+  if(calendarShortcut)calendarShortcut.onclick=()=>root.querySelector('[data-os-nav="personal"]')?.click();
   if(canManagePersonalSchedule(profile))destroySystemNotices=mountSystemNotices(root.querySelector("#system-notices"));
   workspace = mountCloudWorkspace({
     root: root.querySelector("#cloud-workspace"),
