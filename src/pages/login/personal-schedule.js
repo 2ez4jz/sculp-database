@@ -127,7 +127,7 @@ async function readPages(pageSize, fetchPage, isCurrent) {
 }
 
 
-function dailyReportRow(report, canNotify) {
+function dailyReportRow(report, canNotify, needsReview) {
   const invitation = /^[A-Za-z0-9+/]+={0,2}$/.test(report.invitation_jpeg || '')
     ? `<a href="data:image/jpeg;base64,${report.invitation_jpeg}" download="Miyan-Beauty-邀请函.jpg"><img src="data:image/jpeg;base64,${report.invitation_jpeg}" alt="Miyan Beauty 开业邀请函" loading="lazy" style="max-width:100%;width:440px"></a>`
     : '';
@@ -143,6 +143,7 @@ function dailyReportRow(report, canNotify) {
         </details>` : ''}
       </li>`).join('')}
     </ul>
+    ${needsReview ? '<button type="button" class="ps-row-action" data-ps-report-review>已阅</button><p data-ps-report-review-status role="status"></p>' : ''}
     ${canNotify ? '<button type="button" class="ps-row-action" data-ps-report-notify>推送日报提醒给 Miranda</button><p class="ps-meta" data-ps-report-notify-status role="status"></p>' : ''}
   </li>`;
 }
@@ -183,7 +184,10 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       <button type="button" class="ps-today" data-ps-today>回到今天</button>
     </div>
   </header>
-  <button type="button" class="auth-secondary" data-ps-latest-report hidden></button>
+  <section data-ps-report-pending hidden>
+    <h4>待验收</h4>
+    <button type="button" class="auth-secondary" data-ps-latest-report></button>
+  </section>
   <div data-ps-items aria-label="当天行程与待办"></div>
   <p class="ps-status" role="status" data-ps-status></p>
   <button type="button" data-ps-work-retry hidden>重试完成状态</button>
@@ -214,7 +218,10 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
   <section class="ps-comments" data-ps-thread aria-label="当日留言"></section>`;
   const $=s=>root.querySelector(s),form=$('[data-ps-form]'),f=form.elements;
   const latestReportButton=root.querySelector('[data-ps-latest-report]');
-  latestReportButton.onclick=()=>{if(latestReportDay)selectDay(latestReportDay,false);};
+  latestReportButton.onclick=()=>{
+    if(latestReportDay===selected)agenda.querySelector('.ps-report-card')?.scrollIntoView({block:'start'});
+    else if(latestReportDay)selectDay(latestReportDay,false);
+  };
   const picker=$('[data-ps-picker]'), dateToggle=$('[data-ps-toggle]'), agenda=$('[data-ps-items]');
   const comments=mountAgendaComments({root:$('[data-ps-thread]'),supabase,profile,zoneForInstant:instant=>clock.zoneAt(instant),selectDay,readPages});
   comments.setDay(selected);
@@ -249,10 +256,10 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       ...dueTasks.map(task => ({time:afterTimedItems,done:task.status==='done',html:workTaskRow(task,selected)})),
       ...posts.map(post=>({time:afterTimedItems,done:Boolean(postState.get(post.id)?.checked),html:marketingRow(post,postState.get(post.id)?.checked,selected)})),
     ].sort((a,b) => a.time.localeCompare(b.time) || Number(a.done)-Number(b.done));
-    latestReportButton.hidden=!latestReportDay||latestReportDay===selected;
-    latestReportButton.textContent=latestReportDay ? `查看最新工作日报 · ${latestReportDay}` : '';
+    $('[data-ps-report-pending]').hidden=!latestReportDay;
+    latestReportButton.textContent=latestReportDay ? `SCULP 工作日报 · ${latestReportDay}` : '';
     const currentReport = report?.report_day===selected ? report : null;
-    if (currentReport) rows.unshift({html:dailyReportRow(currentReport,profile.username==='sculp_jz')});
+    if (currentReport) rows.unshift({html:dailyReportRow(currentReport,profile.username==='sculp_jz',!currentReport.sculpy_daily_report_reviews.length)});
     const errors = [reportFailed && '工作日报',loadFailed && '行程', workFailed && '工作待办',marketingFailed&&'Marketing 任务'].filter(Boolean);
     const note = errors.length ? `<div class="ps-read-error"><p>${errors.join('和')}暂未读到。</p><button type="button" data-ps-retry>重试</button></div>` : '';
     const content = rows.length ? `<ul class="ps-agenda">${rows.map(row => row.html).join('')}</ul>` : '';
@@ -263,6 +270,20 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       agenda.innerHTML=markup;
       agenda.querySelectorAll('details').forEach(el => el.open=openDetails.has(el.dataset.psDetails));
       lastMarkup=markup;
+      const review=agenda.querySelector('[data-ps-report-review]');
+      if(review)review.onclick=async()=>{
+        review.disabled=true;
+        try {
+          const {error}=await supabase.from('sculpy_daily_report_reviews').insert({report_day:currentReport.report_day});
+          if(error && error.code!=='23505')throw error;
+          await refresh();
+        } catch {
+          const status=agenda.querySelector('[data-ps-report-review-status]');
+          if(status)status.textContent='已阅状态暂未保存，请重试。';
+        } finally {
+          review.disabled=false;
+        }
+      };
       const notify=agenda.querySelector('[data-ps-report-notify]');
       if(notify) {
         const day=currentReport.report_day;
@@ -317,9 +338,9 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       readPages(500, offset => supabase.from('miranda_schedule').select('*')
         .lte('first_day',shiftDay(to,1)).gte('last_day',shiftDay(from,-2)).order('agenda_start_local').order('id').range(offset,offset+499), isCurrent),
       readPages(100, offset => supabase.rpc('sculpy_shared_daily_work_tasks',{p_day:selected,p_offset:offset}), isCurrent),
-      supabase.from('sculpy_daily_reports').select('report_day,items,invitation_jpeg').eq('report_day',selected).maybeSingle(),
+      supabase.from('sculpy_daily_reports').select('report_day,items,invitation_jpeg,sculpy_daily_report_reviews(report_day)').eq('report_day',selected).maybeSingle(),
       supabase.from('marketing_checklist_state').select('post_id,checked,updated_at').eq('campaign','holiday-2026').eq('task_index',50),
-      supabase.from('sculpy_daily_reports').select('report_day').order('report_day',{ascending:false}).limit(1).maybeSingle(),
+      supabase.from('sculpy_daily_reports').select('report_day,sculpy_daily_report_reviews()').is('sculpy_daily_report_reviews','null').order('report_day',{ascending:false}).limit(1).maybeSingle(),
     ]);
     if (!isCurrent()) return;
     latestReportDay=latestReport.value?.data?.report_day ?? null;
