@@ -141,12 +141,19 @@
 .personal-schedule .ps-row-action { min-height: 2rem; padding: .25rem .55rem; white-space: nowrap; }
 .ps-item-details { margin-top: .15rem; }
 .ps-item-details summary { cursor: pointer; color: #526e59; font-size: .875rem; }
-.ps-item-details[data-ps-details^="daily-report-"] > summary {
-  color: inherit;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1.45;
+.ps-report-card {
+  padding: 1rem;
+  margin-bottom: .5rem;
+  border: 1px solid #dbe5db;
+  border-radius: .75rem;
+  background: #f7faf7;
+  min-width: 0;
 }
+.ps-report-items { list-style: none; padding: 0; margin: .65rem 0; }
+.ps-report-items > li { padding: .65rem 0; border-top: 1px solid #dbe5db; }
+.ps-report-card .ps-notes { margin: .25rem 0 0; line-height: 1.55; overflow-wrap: anywhere; }
+.ps-report-card .ps-item-details { margin-top: .4rem; }
+.ps-report-card [data-ps-report-notify-status]:empty { display: none; }
 .ps-notes { white-space: pre-wrap; }
 .ps-empty { margin: 0; padding: .8rem 0; color: #52665a; }
 .ps-status, .ps-edit-meta { margin: 0; color: #52665a; font-size: .875rem; }
