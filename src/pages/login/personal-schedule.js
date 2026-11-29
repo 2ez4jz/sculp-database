@@ -126,12 +126,34 @@ async function readPages(pageSize, fetchPage, isCurrent) {
   return rows;
 }
 
+
+function dailyReportRow(report, canNotify) {
+  const invitation = /^[A-Za-z0-9+/]+={0,2}$/.test(report.invitation_jpeg || '')
+    ? `<a href="data:image/jpeg;base64,${report.invitation_jpeg}" download="Miyan-Beauty-邀请函.jpg"><img src="data:image/jpeg;base64,${report.invitation_jpeg}" alt="Miyan Beauty 开业邀请函" loading="lazy" style="max-width:100%;width:440px"></a>`
+    : '';
+  return `<li class="ps-item"><div class="ps-item-body">
+    <details class="ps-item-details" data-ps-details="daily-report-${esc(report.report_day)}">
+      <summary><strong>SCULP 工作日报</strong> · ${report.items.length} 项</summary>
+      ${report.items.map((item,index) => `<details class="ps-item-details" data-ps-details="daily-report-${esc(report.report_day)}-${index}">
+        <summary>${esc(item.title)} · ${esc(item.status)}</summary>
+        <p class="ps-meta">${esc(item.section)}</p>
+        <p class="ps-notes">${esc(item.body)}</p>
+        ${item.invitation ? invitation : ''}
+      </details>`).join('')}
+      ${canNotify ? '<button type="button" class="ps-row-action" data-ps-report-notify>推送日报提醒给 Miranda</button><p class="ps-meta" data-ps-report-notify-status role="status"></p>' : ''}
+    </details>
+  </div></li>`;
+}
+
 export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarketing,onWorkChange,now=()=>new Date(),readDeviceZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone}) {
   if(!canManagePersonalSchedule(profile)){root.replaceChildren();return {canLeave:()=>true,refresh:async()=>{},destroy(){}};}
   const doc=root.ownerDocument,win=doc.defaultView;
   let clock=displayClock(readDeviceZone);
   const today = () => clock.stamp(now()).slice(0,10);
   let alive=true, selected=today(), pickerMonth=selected.slice(0,7), loadVersion=0;
+  let report=null, reportFailed=false;
+  const reportPushRequests = new Map();
+  const sentReportPushes = new Set();
   let items=[], workTasks=[], marketingState=[], loaded=false, loadFailed=false, workFailed=false, marketingFailed=false, lastMarkup='';
   let workCommand=null;
   let busy=false, dirty=false, editing=null, pending=null, followToday=true;
@@ -222,7 +244,9 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       ...dueTasks.map(task => ({time:afterTimedItems,done:task.status==='done',html:workTaskRow(task,selected)})),
       ...posts.map(post=>({time:afterTimedItems,done:Boolean(postState.get(post.id)?.checked),html:marketingRow(post,postState.get(post.id)?.checked,selected)})),
     ].sort((a,b) => a.time.localeCompare(b.time) || Number(a.done)-Number(b.done));
-    const errors = [loadFailed && '行程', workFailed && '工作待办',marketingFailed&&'Marketing 任务'].filter(Boolean);
+    const currentReport = report?.report_day===selected ? report : null;
+    if (currentReport) rows.unshift({html:dailyReportRow(currentReport,profile.username==='sculp_jz')});
+    const errors = [reportFailed && '工作日报',loadFailed && '行程', workFailed && '工作待办',marketingFailed&&'Marketing 任务'].filter(Boolean);
     const note = errors.length ? `<div class="ps-read-error"><p>${errors.join('和')}暂未读到。</p><button type="button" data-ps-retry>重试</button></div>` : '';
     const content = rows.length ? `<ul class="ps-agenda">${rows.map(row => row.html).join('')}</ul>` : '';
     const empty = !loaded ? '正在读取当天安排…' : !rows.length && !note ? '当天暂无行程或待办。' : '';
@@ -232,6 +256,37 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
       agenda.innerHTML=markup;
       agenda.querySelectorAll('details').forEach(el => el.open=openDetails.has(el.dataset.psDetails));
       lastMarkup=markup;
+      const notify=agenda.querySelector('[data-ps-report-notify]');
+      if(notify) {
+        const day=currentReport.report_day;
+        const status=agenda.querySelector('[data-ps-report-notify-status]');
+        notify.hidden=sentReportPushes.has(day);
+        notify.onclick=async()=>{
+          if(!win.confirm('给 Miranda 发送这份日报的推送提醒？'))return;
+          const request=reportPushRequests.get(day) || crypto.randomUUID();
+          reportPushRequests.set(day,request);
+          notify.disabled=true;
+          status.textContent='正在提交…';
+          try {
+            const {data,error}=await supabase.rpc('sculpy_send_system_push',{
+              p_request:request,p_target:'miranda',p_title:'SCULP 工作日报',
+              p_body:`${day} 的日报已更新。打开 Sculpy 日历，选择该日期查看。`,
+            });
+            if(error)throw error;
+            const devices=Number(data?.sculp_miranda || 0);
+            if(devices) {
+              sentReportPushes.add(day);
+              notify.hidden=true;
+              status.textContent=`已提交推送至 ${devices} 台设备。`;
+            } else status.textContent='Miranda 当前没有可接收推送的设备。';
+            reportPushRequests.delete(day);
+          } catch {
+            status.textContent='推送提交结果未确认，可重试。';
+          } finally {
+            notify.disabled=false;
+          }
+        };
+      }
     }
     controls();
   }
@@ -250,14 +305,17 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
     next.setUTCMonth(next.getUTCMonth()+1);
     const to = next.toISOString().slice(0,10);
     const commentsLoaded=comments.refresh();
-    const [schedule, tasks,marketing] = await Promise.allSettled([
+    const [schedule, tasks,dailyReport,marketing] = await Promise.allSettled([
       // The largest civil timezone difference is 26 hours, spanning up to two date labels.
       readPages(500, offset => supabase.from('miranda_schedule').select('*')
         .lte('first_day',shiftDay(to,1)).gte('last_day',shiftDay(from,-2)).order('agenda_start_local').order('id').range(offset,offset+499), isCurrent),
       readPages(100, offset => supabase.rpc('sculpy_shared_daily_work_tasks',{p_day:selected,p_offset:offset}), isCurrent),
+      supabase.from('sculpy_daily_reports').select('report_day,items,invitation_jpeg').eq('report_day',selected).maybeSingle(),
       supabase.from('marketing_checklist_state').select('post_id,checked,updated_at').eq('campaign','holiday-2026').eq('task_index',50),
     ]);
     if (!isCurrent()) return;
+    report=dailyReport.value?.data ?? null;
+    reportFailed=dailyReport.status==='rejected'||!!dailyReport.value?.error;
     items=schedule.value ?? [];
     workTasks=tasks.value ?? [];
     marketingState=marketing.value?.data??[];
@@ -380,6 +438,8 @@ export function mountPersonalSchedule({root,supabase,profile,onWorkTask,onMarket
   function updateSelectedDay(day) {
     const newMonth=selected.slice(0,7)!==day.slice(0,7);
     selected=day;
+    report=null;
+    reportFailed=false;
     comments.setDay(day);
     message('');
     if(newMonth){
