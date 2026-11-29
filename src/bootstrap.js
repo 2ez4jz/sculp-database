@@ -8,4 +8,4 @@ if (url.searchParams.has('demo')) {
   history.replaceState(history.state, '', url);
 }
 setupWebApp();
-await import('./pages/login/index.js?v=sculp-daily-report-20261128');
+await import('./pages/login/index.js?v=daily-report-card-20261128');
