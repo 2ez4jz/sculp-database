@@ -8,4 +8,4 @@ if (url.searchParams.has('demo')) {
   history.replaceState(history.state, '', url);
 }
 setupWebApp();
-await import('./pages/login/index.js?v=calendar-default-20261129');
+await import('./pages/login/index.js?v=calendar-review-20261129');
