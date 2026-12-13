@@ -33,5 +33,5 @@ export const welcomeEditorPageAction={task:'修改账户登录欢迎语',where:'
  needs:['正式有效operations系统管理员身份','选择目标账户，输入最多160字的欢迎语（留空恢复默认）','预览核对后点击保存；版本冲突时保留草稿，读取最新内容后重新核对'],
  completion:'服务器保存成功并重新读取；当前账号立即更新，其他设备刷新或重新登录后生效。聊天没有欢迎语修改工具'};
 
-export const v25FeatureDescription='V2.5正式设置页提供主动订阅的设备推送、个人偏好、测试与通知历史；新官网询盘和默认24小时未处理提醒已部署。没有免打扰；真实iPhone送达尚未验收，内部工作通知P1未实施';
-export const v25NotificationPageAction={task:'开启、关闭或测试本人设备通知',where:'正式工作台顶部→设置→通知设置',needs:['本人有效正式账号与当前登录会话','支持Web Push的浏览器；iPhone从手工添加的主屏幕App打开','本人主动点击开启并授权；全局提醒规则仅operations可配置'],completion:'云端登记并重新读取设备状态；测试排队或服务接收不代表真实手机送达，关闭App后的实机接收与点击需人工核验。聊天没有订阅、发送或任意提醒工具'};
+export const v25FeatureDescription='V2.5正式设置页提供主动订阅的设备推送、个人偏好、测试与通知历史；每条官网新询盘仅在首次收到时提醒一次，同一询盘后续跟进、状态变更及超时均不再推送。没有免打扰；真实iPhone送达尚未验收，内部工作通知P1未实施';
+export const v25NotificationPageAction={task:'开启、关闭或测试本人设备通知',where:'正式工作台顶部→设置→通知设置',needs:['本人有效正式账号与当前登录会话','支持Web Push的浏览器；iPhone从手工添加的主屏幕App打开','本人主动点击开启并授权；只有operations可以设置全局推送开关'],completion:'云端登记并重新读取设备状态；测试排队或服务接收不代表真实手机送达，关闭App后的实机接收与点击需人工核验。聊天没有订阅、发送或任意提醒工具'};

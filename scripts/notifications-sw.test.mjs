@@ -10,6 +10,7 @@ async function event(fn,data){let pending;fn({...data,waitUntil:p=>{pending=p;}}
 test('service worker uses generic lock-screen content, a stable tag, and a trusted login-protected notification route',async()=>{
  const w=worker();await event(w.listeners.push,{data:{json:()=>({id,kind:'new_enquiry',title:'PRIVATE CLIENT NAME',body:'PRIVATE ADDRESS AND MONEY',url:'https://evil.test'})}});
  assert.equal(w.shown[0].title,'收到新的官网询盘');assert.equal(w.shown[0].options.body,'请打开 Sculpy 查看。');assert.equal(w.shown[0].options.tag,id);assert.equal(w.shown[0].options.renotify,false);
+ await event(w.listeners.push,{data:{json:()=>({id,kind:'overdue'})}});assert.equal(w.shown.length,1);
  assert(!JSON.stringify(w.shown).includes('PRIVATE'));assert.deepEqual(Object.keys(w.shown[0].options.data),['id']);
  await event(w.listeners.notificationclick,{notification:{data:{id,url:'https://evil.test'},close(){}}});
  assert.equal(w.opened[0],`https://2ez4jz.github.io/sculp-database/?notification=${id}`);

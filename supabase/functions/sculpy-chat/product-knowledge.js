@@ -56,8 +56,8 @@ export const productKnowledge=Object.freeze({
  ...v32ReleaseFacts,
  ...personalScheduleReleaseFacts,
  knowledgeRevision:'2026-11-21-production',
- latestReleasedUpdate:{date:'2026-11-23',name:'管理员发送系统推送',revision:'admin-system-push-20261123',status:'deployed',scope:'JZ 管理员的通知设备面板',evidence:'docs/CHANGELOG.md#管理员发送系统推送',changes:['JZ 可向指定账号发送一次性锁屏推送，工作台和历史不展示']},
- includedBackendUpdate:{date:'2026-11-21',name:'正式工作区说明',scope:'成员登录、语音和正式工作区发布范围',changes:['旧演示书签进入团队登录流程','只有已登录且有效的团队账号可使用语音转写，聊天根据当前账号权限读取资料']},
+ latestReleasedUpdate:{date:'2026-12-13',name:'官网新询盘仅推送一次',revision:'first-enquiry-push-only-20261213',status:'deployed',scope:'已订阅新询盘的有效管理账号',evidence:'docs/CHANGELOG.md#官网新询盘仅推送一次',changes:['每条官网询盘仅在首次进入时提醒一次，后续跟进和逾期不再推送']},
+ includedBackendUpdate:{date:'2026-12-13',name:'询盘首次通知',scope:'官网询盘推送队列与投递',changes:['重复提交同一询盘不会新增通知，待处理询盘不会进入后续提醒队列']},
 });
 
 export const toolCapabilities=Object.freeze({

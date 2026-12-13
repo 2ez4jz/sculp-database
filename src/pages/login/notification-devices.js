@@ -34,7 +34,7 @@ export function mountNotificationDevices({anchor,supabase,profile}) {
         title.textContent=[device.name||device.account,device.platform,device.browser].filter(Boolean).join(' · ');
         meta.textContent=`设备订阅 #${device.ref}`;
         const active=data.systemEnabled&&device.enabled;
-        const categories=[[device.newEnquiry,'新询盘'],[device.overdue,'逾期询盘'],[device.marketing,'营销 @'],[device.itinerary,'行程提醒']].filter(([enabled])=>enabled).map(([,name])=>name);
+        const categories=[[device.newEnquiry,'新询盘'],[device.marketing,'营销 @'],[device.itinerary,'行程提醒']].filter(([enabled])=>enabled).map(([,name])=>name);
         types.textContent=!data.systemEnabled?'全局推送暂停':!device.enabled?'账号工作通知已关闭':categories.length?'已开启 · '+categories.join('、'):'暂无已开启的业务通知';
         if(active&&device.itinerary===false)types.textContent+=' · 行程提醒已关闭';
         body.append(title,meta,types);article.append(body);list.append(article);

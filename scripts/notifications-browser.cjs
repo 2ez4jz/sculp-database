@@ -23,9 +23,9 @@ const {chromium}=require('playwright');const assert=require('node:assert/strict'
  await settings.getByRole('button',{name:'开启此设备推送',exact:true}).click();await settings.getByText('此设备已开启推送，可以发送一条测试通知。',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.qaSubscribeCalls),1);assert.equal(await settings.locator('[data-permission]').innerText(),'已允许');
  await settings.getByRole('button',{name:'发送测试通知',exact:true}).click();await settings.getByText(/测试通知已排队/).waitFor();await settings.getByText('推送服务已接收',{exact:true}).waitFor();
- await settings.locator('[name=overdue]').uncheck();await settings.getByRole('button',{name:'保存通知偏好',exact:true}).click();await settings.getByText('通知偏好已保存。',{exact:true}).waitFor();
+ assert.equal(await settings.locator('[name=overdue],[name=repeatHours],[name=overdueHours]').count(),0);await settings.locator('[name=new_enquiry]').uncheck();await settings.getByRole('button',{name:'保存通知偏好',exact:true}).click();await settings.getByText('通知偏好已保存。',{exact:true}).waitFor();
  assert.equal(await page.evaluate(()=>window.qaPushCalls.filter(c=>c.action==='preferences').at(-1).data.overdue),false);
- await settings.locator('[data-global] [name=repeatHours]').selectOption('24');await settings.getByRole('button',{name:'保存全局规则',exact:true}).click();await settings.getByText('全局提醒规则已保存。',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.qaPushCalls.filter(c=>c.action==='preferences').at(-1).data.new_enquiry),false);await settings.getByRole('button',{name:'保存全局规则',exact:true}).click();await settings.getByText('全局提醒规则已保存。',{exact:true}).waitFor();
  await page.screenshot({path:'qa-screens/notifications-desktop.png',fullPage:true});
  for(const width of [320,390,768]){await page.setViewportSize({width,height:900});assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));}
  await page.setViewportSize({width:390,height:900});await page.screenshot({path:'qa-screens/notifications-mobile.png',fullPage:true});

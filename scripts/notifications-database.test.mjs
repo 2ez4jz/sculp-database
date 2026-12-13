@@ -58,10 +58,20 @@ test('push queue: private APIs, explicit opt-in, website dedupe, generic payload
   await server(db,'tick');await role(db,'postgres');assert.equal((await db.query("select count(*)::int n from sculpy_private.push_notifications where kind='overdue'")).rows[0].n,0);
   await db.query("update website_enquiries set first_contact_at=now()-interval '25 hours' where id=$1",[enquiry.id]);
   await server(db,'tick');await server(db,'tick');await role(db,'postgres');
-  const reminders=(await db.query("select * from sculpy_private.push_notifications where kind='overdue'")).rows;assert.equal(reminders.length,1);assert.equal(reminders[0].recipient_id,id(2));
-  await db.query("update website_enquiries set status='contacted' where id=$1",[enquiry.id]);assert.equal((await server(db,'claim')).items.length,0);
-  const history=await api(db,2,'history');assert.equal(history.items.length,2,'processed notifications remain in history');
-  assert.equal((await api(db,2,'open',{id:reminders[0].id})).id,enquiry.id);await assert.rejects(()=>api(db,3,'open',{id:reminders[0].id}),e=>e.code==='42501');
+  assert.equal((await db.query("select count(*)::int n from sculpy_private.push_notifications where kind='overdue'")).rows[0].n,0);
+  await db.query("update website_enquiries set status='contacted' where id=$1",[enquiry.id]);
+  await db.query("update website_enquiries set status='pending',first_contact_at=now()-interval '8 days' where id=$1",[enquiry.id]);
+  await api(db,1,'global',{enabled:true,overdueHours:1,repeatHours:24});
+  await server(db,'tick');assert.equal((await server(db,'claim')).items.length,0);
+  const history=await api(db,2,'history');assert.equal(history.items.length,1);assert.equal(history.items[0].kind,'new_enquiry');
+  assert.equal((await api(db,2,'open',{id:history.items[0].id})).id,enquiry.id);await assert.rejects(()=>api(db,3,'open',{id:history.items[0].id}),e=>e.code==='42501');
+  // Simulate a legacy follow-up already queued before the rollout.
+  await role(db,'postgres');
+  const legacy=(await db.query("insert into sculpy_private.push_notifications(recipient_id,kind,enquiry_id,event_key,title) values($1,'overdue',$2,'old-reminder','旧提醒') returning id",[id(2),enquiry.id])).rows[0];
+  await db.query("insert into sculpy_private.push_deliveries(notification_id,device_id) select $1,id from sculpy_private.push_devices where user_id=$2",[legacy.id,id(2)]);
+  assert.equal((await server(db,'claim')).items.length,0);
+  await role(db,'postgres');
+  assert.equal((await db.query("select status from sculpy_private.push_deliveries where notification_id=$1",[legacy.id])).rows[0].status,'cancelled');
   await role(db,'postgres');await db.query('delete from auth.sessions where id=$1',[id(102)]);
   await assert.rejects(()=>api(db,2,'state'),e=>e.code==='42501');
   const second=await lead(db,202);batch=await server(db,'claim');assert.equal(batch.items.length,1,'signed-out owner receives no new work push');
