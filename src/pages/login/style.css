@@ -130,11 +130,84 @@
   font-size: 13px;
   cursor: pointer;
 }
-.enquiry-actions { display: grid; gap: 12px; margin: 16px 0; }
-.enquiry-actions > button { justify-self: start; }
-.enquiry-notes textarea { box-sizing: border-box; width: 100%; min-height: 78px; padding: 10px; font: inherit; }
-.enquiry-notes label { margin: 8px 0; }
-.enquiry-notes [hidden] { display: none !important; }
+/* Let the workspace actions wrap before the settings button extends past the page. */
+@media (max-width: 760px) {
+  .studio-page-header .studio-header-actions { flex-wrap: wrap; }
+}
+#website-enquiries .enquiry-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; }
+#website-enquiries .enquiry-toolbar h3 { margin: 0; font-size: 19px; font-weight: 650; }
+#website-enquiries .enquiry-toolbar [data-status] { font-size: 12px; color: #5d7061; }
+#website-enquiries .enquiry-toolbar [data-new-lead] { margin-left: auto; }
+#website-enquiries .enquiry-toolbar select { width: auto; margin: 0; min-width: 0; max-width: 100%; }
+#website-enquiries .enquiry-toolbar button { flex: 0 0 auto; font-size: 12px; border: 1px solid #d7dfd2; color: #365441; background: #fff; }
+@media (max-width: 760px) {
+  #website-enquiries .enquiry-toolbar h3 { font-size: 17px; }
+  #website-enquiries .enquiry-toolbar button { min-height: 44px; }
+  #website-enquiries .enquiry-toolbar select { flex: 1 1 70%; }
+}
+#website-enquiries [data-lead-id] { overflow-wrap: anywhere; scroll-margin-top: 16px; }
+#website-enquiries [hidden] { display: none !important; }
+.enquiry-heading { display: flex; gap: 5px 10px; align-items: center; flex-wrap: wrap; }
+.enquiry-heading strong { font-size: 16px; line-height: 1.4; color: #243a2e; }
+.enquiry-state { padding: 2px 7px; background: #edf4ec; color: #3f634a; font-size: 12px; border-radius: 5px; }
+.enquiry-service, .enquiry-facts { color: #526557; font-size: 13px; }
+.enquiry-time { margin-left: auto; font-size: 12px; color: #69756b; }
+.enquiry-facts { margin-top: 4px; }
+.enquiry-message {
+  max-width: 100ch;
+  margin: 12px 0 14px;
+  padding-inline-start: 12px;
+  border-inline-start: 3px solid #b0c5ac;
+  color: #1f3027;
+  font-size: 15px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.enquiry-message.is-empty { border-color: #e2e7df; color: #69756b; font-size: 13px; }
+.enquiry-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 10px; }
+#website-enquiries .enquiry-actions button {
+  width: auto;
+  min-height: 34px;
+  padding: 6px 13px;
+  font-size: 13px;
+  border: 1px solid #d6e1d5;
+  background: #fff;
+  color: #365441;
+}
+#website-enquiries button[data-convert] { background: #345642; border-color: #345642; color: white; }
+#website-enquiries button[data-convert]:hover { background: #284735; }
+#website-enquiries button[data-more]::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 1px 3px 9px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+#website-enquiries button[data-more][aria-expanded=true]::after { transform: rotate(225deg); margin-bottom: 0; }
+#website-enquiries button[data-fail-lead] {
+  margin-left: auto;
+  padding-inline: 6px;
+  border-color: transparent;
+  color: #80554d;
+  font-size: 12px;
+}
+#website-enquiries button[data-fail-lead]:hover { background: #fcf4f1; }
+#website-enquiries [data-quick-result]:empty { display: none; }
+#website-enquiries [data-extra] { margin-top: 12px; border-top: 1px solid #e2e7df; font-size: 13px; }
+#website-enquiries [data-extra] > p { margin: 9px 0; }
+#website-enquiries .enquiry-history { white-space: pre-wrap; color: #526557; }
+#website-enquiries [data-failure-fields] { max-width: 460px; }
+@media (max-width: 600px) {
+  .enquiry-heading { gap: 4px 7px; }
+  .enquiry-time { flex-basis: 100%; margin-left: 0; }
+  .enquiry-message { padding-inline-start: 10px; }
+  .enquiry-actions { column-gap: 6px; }
+  #website-enquiries .enquiry-actions button { min-height: 44px; padding-inline: 10px; }
+  #website-enquiries button[data-fail-lead] { padding-inline: 4px; }
+}
 .auth-keep-signed-in input {
   width: 16px;
   height: 16px;

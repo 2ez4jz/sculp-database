@@ -39,7 +39,7 @@ const booking={id:bookingId,order_number:'612358',client:'Fictional Avery',servi
 export function createClient(){return {
  auth:{getSession:async()=>({data:{session:{access_token:'fictional-ui-session'}}}),getUser:async()=>({data:{user:{id:owner}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}}),signOut:async()=>({})},
  storage:{from:()=>({upload:async(path,file)=>{files.set(path,file);return {};},download:async path=>({data:files.get(path)})})},
- from:table=>{const q={select:()=>q,eq:()=>q,neq:()=>q,is:()=>q,lte:()=>q,gte:()=>q,range:()=>q,in:()=>q,order:()=>q,limit:()=>q,update:()=>q,single:async()=>({data:table==='profiles'?profile:table==='sculpy_company_rules'?{content:'虚构验收规则'}:{}}),then:resolve=>Promise.resolve({data:table==='website_enquiries_business'?leads:table==='profiles'?[profile]:[]}).then(resolve)};return q;},
+ from:table=>{const q={select:()=>q,eq:()=>q,neq:()=>q,is:()=>q,lte:()=>q,gte:()=>q,range:()=>q,in:()=>q,order:()=>q,limit:()=>q,update:()=>q,maybeSingle:async()=>({data:null}),single:async()=>({data:table==='profiles'?profile:table==='sculpy_company_rules'?{content:'虚构验收规则'}:{}}),then:resolve=>Promise.resolve({data:table==='website_enquiries_business'?leads:table==='profiles'?[profile]:[]}).then(resolve)};return q;},
  rpc:async(name,args={})=>{
   (globalThis.qaCalls??=[]).push({name,args:structuredClone(args)});
   if(name==='list_account_welcomes'){
@@ -57,6 +57,7 @@ export function createClient(){return {
    if(globalThis.qaLoseWelcome){globalThis.qaLoseWelcome=false;return {error:{message:'Fictional lost acknowledgment'}};}
    return {data:structuredClone(row)};
   }
+  if(name==='sculpy_shared_daily_work_tasks')return {data:[]};
   if(name==='sculpy_jz_notification_devices')return {data:{systemEnabled:true,devices:[]}};
   if(name==='list_managed_accounts')return {data:[{...profile,username:'sculp_jz'},{id:'24000000-0000-4000-8000-000000000002',display_name:'Fictional Miranda',username:'sculp_miranda',role:'owner',active:true}]};
   if(name==='sculpy_wedding_report')return {data:fixture.report};

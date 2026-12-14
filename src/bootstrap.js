@@ -8,4 +8,4 @@ if (url.searchParams.has('demo')) {
   history.replaceState(history.state, '', url);
 }
 setupWebApp();
-await import('./pages/login/index.js?v=enquiry-once-20261213');
+await import('./pages/login/index.js?v=enquiry-message-20261214');

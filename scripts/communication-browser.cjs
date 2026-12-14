@@ -14,6 +14,17 @@ const assert=require('node:assert/strict');const fs=require('node:fs');
    await page.screenshot({path:`qa-screens/v24-workspace-${width}.png`,fullPage:true});
   }
   await page.setViewportSize({width:1440,height:1000});
+  await page.locator('[data-os-nav=crm]').click();
+  const lead=page.locator('#website-enquiries article').first();
+  for(const width of [1440,390,320]){
+   await page.setViewportSize({width,height:900});
+   await lead.locator('[data-enquiry-message]').waitFor();
+   assert.match(await lead.innerText(),/客户希望清透妆感/);
+   assert(await lead.locator('[data-convert]').isVisible());
+   assert.equal(await lead.locator('textarea:visible,[data-quick-notes],[data-save-notes],[name=reason]').count(),0);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`Enquiry overflow at ${width}`);
+  }
+  await page.setViewportSize({width:1440,height:1000});
   await page.locator('[data-os-nav=communications]').click();await page.getByRole('button',{name:/Fictional Avery · 1 条待整理/}).click();await page.locator('.enquiry-communication > summary').click();await page.locator('.communication-panel [data-text]').waitFor();
   const panel=page.locator('.communication-panel').first();
   await panel.locator('[data-text]').fill('虚构记录：客户从半天改为全天，价格待确认。');

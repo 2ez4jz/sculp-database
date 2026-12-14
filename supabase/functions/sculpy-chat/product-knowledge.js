@@ -55,7 +55,8 @@ export const productKnowledge=Object.freeze({
  ...v31ReleaseFacts,
  ...v32ReleaseFacts,
  ...personalScheduleReleaseFacts,
- knowledgeRevision:'2026-11-21-production',
+ knowledgeRevision:'enquiry-message-20261214',
+ notReleased:['询盘列表直接显示客户留言、移除备注输入的页面版本待验证发布。'],
  latestReleasedUpdate:{date:'2026-12-13',name:'官网新询盘仅推送一次',revision:'first-enquiry-push-only-20261213',status:'deployed',scope:'已订阅新询盘的有效管理账号',evidence:'docs/CHANGELOG.md#官网新询盘仅推送一次',changes:['每条官网询盘仅在首次进入时提醒一次，后续跟进和逾期不再推送']},
  includedBackendUpdate:{date:'2026-12-13',name:'询盘首次通知',scope:'官网询盘推送队列与投递',changes:['重复提交同一询盘不会新增通知，待处理询盘不会进入后续提醒队列']},
 });
@@ -95,7 +96,7 @@ export function productKnowledgeInstructions({context={},toolNames=[],canPropose
    'SCULP OS 各类导航各自为独立页面，不会滚动进入其他分类；Marketing｜营销中心：Holiday 2026 四周24篇共享发布日历，逐张素材安排、完整文案及每篇一项已完成勾和团队留言；owner和operations的完成状态云端同步，@具体团队账户会向其已订阅设备排队发送通用提醒，未订阅不保证推送；不自动发布，不是聊天可执行工具',
    'JZ 可在账户管理的「团队账户」标题下方、成员列表上方展开「通知设备」读取最新的团队有效订阅，查看账号、平台、浏览器及通知类别。仅具名的 sculp_jz 有效系统管理员可以查看，聊天可说明入口。',
    personalScheduleFeature,
-   '询盘管理的主操作为转订单、备注保存和失败。失败原因可选未回复、拒绝、其他原因，其他原因须填备注。客户资料与询盘进展、沟通记录可按需展开。转订单进入已有核对与保存流程。',
+   '询盘列表改版待验证发布。列表直接显示客户留言，缺少原文时显示已填需求。移除备注输入，历史备注、客户资料与沟通记录在详情中查看。已关联的询盘可查看订单。标记失败需选原因并确认，其他原因需填写具体原因。',
    v24FeatureDescription,v25FeatureDescription,v30FeatureDescription,v31FeatureDescription,v32FeatureDescription,
   ]:[
    '按当前账号分配范围查看订单和工作记录，保留个人回复偏好与对话；设置页可管理本人设备通知，P1内部提醒尚未实施',
@@ -108,6 +109,7 @@ export function productKnowledgeInstructions({context={},toolNames=[],canPropose
     completion:'生成卡片只算待确认；用户确认且服务器返回保存成功后才算已保存。日期、金额及付款变更卡仅是建议，不等于正式字段已修改'},
    personalPageActions:!demo&&context.actor?.role?[v25NotificationPageAction,keepSignInPageAction]:[],
    existingPageActions:admin?[
+    {task:'查看询盘留言或将询盘转订单',where:'CRM｜客户与询盘 → 询盘管理',needs:['有效 owner 或 operations 账户','选定有权限查看的询盘','转订单需核对客户、服务和日期等必填项并确认保存'],completion:'列表显示留言即可阅读。转订单只打开核对页，收到云端保存回执后才算建立订单。签约仍需另行确认。聊天不能代为执行。'},
     ...v30PageActions,
     ...v31PageActions,
     ...v32PageActions,

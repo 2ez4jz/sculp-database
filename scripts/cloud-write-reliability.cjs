@@ -44,7 +44,7 @@ module.exports=async function verifyCloudWrites(page,fixture){
  });
  await page.getByRole('button',{name:'手动新增询盘'}).click();
  let lead=page.locator('[data-new] form');await lead.locator('[name=name]').fill('Fictional lead');
- await lead.locator('[name=contact]').fill('fictional_wechat');await lead.locator('[name=reason]').fill('Fictional evidence');
+ await lead.locator('[name=contact]').fill('fictional_wechat');await lead.locator('[name=details]').fill('Fictional evidence');
  await lead.locator('[name=confirmed]').check();await lead.getByRole('button',{name:'保存询盘'}).click();
  await lead.getByText(/未收到成功确认/).waitFor();assert.equal(await page.evaluate(()=>window.leads.canLeave()),false);
  await page.getByRole('button',{name:'刷新',exact:true}).click();await page.locator('[data-filter]').selectOption('all');
@@ -56,7 +56,7 @@ module.exports=async function verifyCloudWrites(page,fixture){
  // A conflict releases the navigation guard but freezes the stale form.
  await page.getByRole('button',{name:'手动新增询盘'}).click();lead=page.locator('[data-new] form');
  await lead.locator('[name=name]').fill('Fictional conflict');await lead.locator('[name=contact]').fill('fictional');
- await lead.locator('[name=reason]').fill('Fictional evidence');await lead.locator('[name=confirmed]').check();
+ await lead.locator('[name=details]').fill('Fictional evidence');await lead.locator('[name=confirmed]').check();
  await page.evaluate(()=>window.commandCode='40001');await lead.getByRole('button',{name:'保存询盘'}).click();
  await lead.getByText(/请刷新询盘/).waitFor();assert.equal(await page.evaluate(()=>window.leads.canLeave()),true);
  assert.equal(await lead.locator('[data-save-lead]').isDisabled(),true);
@@ -75,7 +75,7 @@ module.exports=async function verifyCloudWrites(page,fixture){
  });
  await page.locator('[data-quick-lead]').click();lead=page.locator('[data-new] form');
  await lead.locator('[name=name]').fill('Fictional pending');await lead.locator('[name=contact]').fill('fictional');
- await lead.locator('[name=reason]').fill('Fictional evidence');await lead.locator('[name=confirmed]').check();
+ await lead.locator('[name=details]').fill('Fictional evidence');await lead.locator('[name=confirmed]').check();
  await lead.getByRole('button',{name:'保存询盘'}).click();await lead.getByText(/未收到成功确认/).waitFor();
  assert.equal(await page.evaluate(()=>window.workspace.canLeave()),false);
  assert.equal(await page.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented;}),true);
