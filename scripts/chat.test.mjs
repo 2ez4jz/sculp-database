@@ -292,7 +292,9 @@ test('self knowledge reaches the actual model request for demo, admin and assign
     assert.equal(knowledge.latestBusinessRelease.acceptance,'pending_user_acceptance');assert.equal(knowledge.previousBusinessRelease.acceptance,'user_accepted');assert.equal(knowledge.pushNotifications.quietHours,false);
     assert.equal(knowledge.latestBusinessRelease.date,'2026-11-21');
     assert.equal(knowledge.includedBackendUpdate.name,'询盘首次通知');
-    assert.equal(knowledge.latestReleasedUpdate.name,'官网新询盘仅推送一次');
+    assert.equal(knowledge.latestReleasedUpdate.name,'询盘列表直接显示客户留言');
+    assert.equal(knowledge.previousReleasedUpdate.name,'官网新询盘仅推送一次');
+    assert.equal(knowledge.taskCapabilities.existingPageActions.some(x=>x.task==='查看询盘留言或将询盘转订单'),context.actor?.role==='owner');
     assert.equal(knowledge.taskCapabilities.personalPageActions.some(x=>x.task==='在此设备保持登录'),context.mode!=='fictional_demo');
     assert.equal(knowledge.gmailIntegration.status,'deployed_setup_required');
     assert.equal(knowledge.taskCapabilities.existingPageActions.some(x=>x.task.includes('重新打开跟进任务')),context.actor?.role==='owner');
