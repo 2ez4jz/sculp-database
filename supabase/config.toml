@@ -14,3 +14,8 @@ verify_jwt = false
 # GET callback consumes one-time hashed state; worker uses its own secret;
 # all browser POST actions verify Auth.getUser and the active database role.
 verify_jwt = false
+
+[functions.sculpy-enquiry-brief]
+# A private database webhook supplies a single-use random job ticket.
+# Only an atomic claim can start inference. This endpoint never returns customer data.
+verify_jwt = false

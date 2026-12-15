@@ -8,11 +8,34 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
  const document=root.ownerDocument;
  const FormData=document.defaultView.FormData;
  const receivedAt=new Intl.DateTimeFormat('zh-CN',{timeZone:'America/Toronto',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
- let alive=true,version=0,owners=[],activeFilter='open';
+ let alive=true,version=0,owners=[],activeFilter='open',briefTimer;
  const writes=new Set(),panels=new Map();
  const canLeave=()=>writes.size===0&&[...panels.values()].every(p=>p.canLeave());
  root.innerHTML=`<section class="cloud-orders" id="website-enquiries"><div class="enquiry-toolbar"><h3>询盘管理</h3><span data-status role="status"></span><button type="button" class="auth-secondary" data-new-lead>手动新增询盘</button><select data-filter aria-label="询盘状态"><option value="open">待处理和跟进中</option><option value="all">全部</option><option value="won">已成交</option><option value="lost">失败</option><option value="spam">无效</option></select><button type="button" class="auth-secondary" data-refresh>刷新</button></div><div data-new></div><div data-list></div></section>`;
  const $=s=>root.querySelector(s);
+ // Load the optional AI result separately. A late response only changes the
+ // preview text, never rebuilds an open form or replaces the original message.
+ async function loadBriefs(cards,mine,attempt=0){
+  if(!alive||mine!==version||!cards.size)return;
+  const ids=[...cards.keys()],waiting=new Map();
+  try{
+   for(let start=0;start<ids.length;start+=50){
+    const {data,error}=await supabase.from('enquiry_ai_briefs').select('enquiry_id,state,brief').in('enquiry_id',ids.slice(start,start+50));
+    if(!alive||mine!==version||error)return;
+    for(const row of data||[]){
+     const card=cards.get(row.enquiry_id);
+     if(!card)continue;
+     if(row.state==='ready'&&row.brief?.trim()){
+      card.querySelector('[data-brief]').textContent=row.brief.trim();
+      card.querySelector('[data-ai-label]').hidden=false;
+     }else if(row.state==='queued'||row.state==='running')waiting.set(row.enquiry_id,card);
+    }
+   }
+   if(waiting.size&&attempt<5){
+    briefTimer=setTimeout(()=>void loadBriefs(waiting,mine,attempt+1),[2000,3500,6000,10000,18000][attempt]);
+   }
+  }catch{/* The saved service and party information remain visible. */}
+ }
  async function load({requestedLead=null,focusId=requestedLead}={}){
   if(!alive)return;
   const status=$('[data-status]'),filter=$('[data-filter]');
@@ -21,6 +44,7 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
    status.textContent='请先处理未保存的记录或重试正在保存的询盘。';
    return;
   }
+  clearTimeout(briefTimer);
   const mine=++version;
   status.textContent='正在加载询盘…';
   let q=supabase.from('website_enquiries_business').select('*').eq('is_test',false).order('first_contact_at',{ascending:false}).limit(150);
@@ -34,15 +58,17 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
    if(error)throw error;
    status.textContent=data.length===150?'最近 150 条':data.length?data.length+' 条':'暂无询盘';
    panels.forEach(p=>p.destroy());panels.clear();
-   const list=$('[data-list]');
+   const list=$('[data-list]'),cards=new Map();
    list.replaceChildren();
    for(const lead of data){
     const card=document.createElement('article');
     card.className='cloud-intake';
     list.append(card);
     renderForm(card,lead,requestedLead===lead.id);
+    if(lead.original_details?.trim()||lead.details?.trim())cards.set(lead.id,card);
     if(focusId===lead.id)card.scrollIntoView({block:'start',behavior:'smooth'});
    }
+   void loadBriefs(cards,mine);
    return !requestedLead||data.some(l=>l.id===requestedLead);
   }catch(e){
    if(alive&&mine===version)status.textContent='读取失败：'+e.message;
@@ -85,18 +111,21 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
    const tracking=[lead.utm_source,lead.utm_medium,lead.utm_campaign].some(Boolean)
     ?`UTM ${lead.utm_source||'—'} / ${lead.utm_medium||'—'} / ${lead.utm_campaign||'—'}`:'';
    const origin=[tracking,lead.landing_referrer].filter(Boolean);
+   const fallback=[lead.service,lead.party_size&&`${lead.party_size} 人`,lead.location].filter(Boolean).join(' · ');
    card.innerHTML=`
-    <div class="enquiry-heading">
-     <strong>${esc(lead.name)}</strong>
-     <span class="${lead.status==='pending'?'enquiry-pending':'enquiry-state'}">${esc(states[lead.status]||lead.status)}</span>
-     <span class="enquiry-service">${esc(lead.service)}</span>
-     <span class="enquiry-time">${esc([channel,lead.first_contact_at&&receivedAt.format(new Date(lead.first_contact_at))].filter(Boolean).join(' · '))}</span>
-    </div>
-    ${facts.length?`<div class="enquiry-facts">${esc(facts.join(' · '))}</div>`:''}
-    <div data-enquiry-message class="enquiry-message${message?'':' is-empty'}" aria-label="客户留言" dir="auto">${esc(message||'客户未填写留言')}</div>
+    <button type="button" data-more aria-expanded="false" aria-controls="lead-extra-${esc(lead.id)}">
+     <span class="enquiry-heading">
+      <strong>${esc(lead.name)}</strong>
+      <span class="${lead.status==='pending'?'enquiry-pending':'enquiry-state'}">${esc(states[lead.status]||lead.status)}</span>
+     </span>
+     <span class="enquiry-preview"><span data-ai-label hidden>AI</span><span data-brief>${esc(fallback||(message?'查看客户留言':'客户未填写留言'))}</span></span>
+     <span class="enquiry-date">${lead.event_date?`<time datetime="${esc(lead.event_date)}" aria-label="服务日期 ${esc(lead.event_date)}">${esc(lead.event_date)}</time>`:''}</span>
+    </button>
+    <div data-extra id="lead-extra-${esc(lead.id)}" hidden>
+    <div class="enquiry-facts">${esc([lead.service,...facts].filter(Boolean).join(' · '))}</div>
+    <div class="enquiry-time">${esc([channel,lead.first_contact_at&&receivedAt.format(new Date(lead.first_contact_at))].filter(Boolean).join(' · '))}</div>
     <div class="enquiry-actions" data-lead-conversion>
      <button type="button" data-convert class="auth-primary">${lead.booking_id?'查看关联订单':'转订单'}</button>
-     <button type="button" data-more aria-expanded="false" aria-controls="lead-extra-${esc(lead.id)}">详情</button>
      ${lead.booking_id||lead.status==='lost'?'':'<button type="button" data-fail-lead aria-expanded="false">标记失败</button>'}
     </div>
     <div data-failure-fields hidden>
@@ -105,7 +134,7 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
      <div class="w23-actions"><button type="button" data-confirm-failure>确认失败</button><button type="button" data-cancel-failure>取消</button></div>
     </div>
     <p role="status" data-quick-result></p>
-    <div data-extra id="lead-extra-${esc(lead.id)}" hidden>
+    <div data-enquiry-message class="enquiry-message${message?'':' is-empty'}" aria-label="客户留言" dir="auto">${esc(message||'客户未填写留言')}</div>
      ${contact.length?`<p>${esc(contact.join(' · '))}</p>`:''}
      ${lead.notes?.trim()?`<p class="enquiry-history">历史备注　${esc(lead.notes)}</p>`:''}
      ${lead.lost_reason?`<p>未成交原因　${esc(lead.lost_reason)}</p>`:''}
@@ -122,7 +151,6 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
    function showDetails(open){
     extra.hidden=!open;
     more.setAttribute('aria-expanded',String(open));
-    more.textContent=open?'收起':'详情';
    }
    more.onclick=()=>showDetails(extra.hidden);
    if(showExtra)showDetails(true);
@@ -219,5 +247,5 @@ export function mountWebsiteEnquiries({root,supabase,onConvert,onOpenBooking,onC
  }
  $('[data-new-lead]').onclick=()=>{if(!canLeave()){$('[data-status]').textContent='请先完成或重试正在保存的询盘。';return;}renderForm($('[data-new]'));};$('[data-refresh]').onclick=()=>void load();$('[data-filter]').onchange=()=>void load();
  supabase.from('profiles').select('id,display_name,role,active').in('role',['owner','operations']).eq('active',true).then(({data})=>{if(alive){owners=data||[];void load();}}).catch(()=>{if(alive)void load();});
- return {canLeave,refresh:load,openNew(){if(canLeave()){renderForm($('[data-new]'));$('[data-new]').scrollIntoView({block:'start',behavior:'smooth'});}},async openLead(id){if(!canLeave())return false;$('[data-filter]').value='all';const found=await load({requestedLead:id});if(found===false)$('[data-status]').textContent='此询盘不存在或当前账号无权查看。';return found;},destroy(){alive=false;version++;panels.forEach(p=>p.destroy());panels.clear();}};
+ return {canLeave,refresh:load,openNew(){if(canLeave()){renderForm($('[data-new]'));$('[data-new]').scrollIntoView({block:'start',behavior:'smooth'});}},async openLead(id){if(!canLeave())return false;$('[data-filter]').value='all';const found=await load({requestedLead:id});if(found===false)$('[data-status]').textContent='此询盘不存在或当前账号无权查看。';return found;},destroy(){alive=false;version++;clearTimeout(briefTimer);panels.forEach(p=>p.destroy());panels.clear();}};
 }

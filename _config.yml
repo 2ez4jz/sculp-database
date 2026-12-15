@@ -65,6 +65,7 @@ exclude:
   - "supabase/functions/sculpy-ai/index.ts"
   - "supabase/functions/sculpy-ai/transcribe.ts"
   - "supabase/functions/sculpy-chat"
+  - "supabase/functions/sculpy-enquiry-brief"
   - "supabase/functions/sculpy-gmail"
   - "supabase/functions/sculpy-intake"
   - "supabase/functions/sculpy-notifications"
