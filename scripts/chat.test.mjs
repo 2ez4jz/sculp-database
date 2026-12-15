@@ -293,8 +293,9 @@ test('self knowledge reaches the actual model request for demo, admin and assign
     assert.equal(knowledge.latestBusinessRelease.date,'2026-11-21');
     assert.equal(knowledge.includedBackendUpdate.name,'询盘自动摘要');
     assert.equal(knowledge.previousBackendUpdate.name,'询盘首次通知');
-    assert.equal(knowledge.latestReleasedUpdate.name,'询盘列表直接显示客户留言');
-    assert.equal(knowledge.previousReleasedUpdate.name,'官网新询盘仅推送一次');
+    assert.equal(knowledge.latestReleasedUpdate.name,'询盘自动摘要与折叠列表');
+    assert.equal(knowledge.previousReleasedUpdate.name,'询盘列表直接显示客户留言');
+    assert.equal(knowledge.previousPushUpdate.name,'官网新询盘仅推送一次');
     assert.equal(knowledge.taskCapabilities.existingPageActions.some(x=>x.task==='查看询盘留言或将询盘转订单'),context.actor?.role==='owner');
     assert.equal(knowledge.taskCapabilities.personalPageActions.some(x=>x.task==='在此设备保持登录'),context.mode!=='fictional_demo');
     assert.equal(knowledge.gmailIntegration.status,'deployed_setup_required');
